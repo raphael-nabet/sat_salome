@@ -26,6 +26,8 @@ fi
 
 if [ "$DIST_NAME" = "macOS" ]; then
     CMAKE_OPTIONS+=" $SAT_CMAKE_OPTIONS"
+    export CFLAGS="${CFLAGS} -ffp-contract=off"
+    export CXXFLAGS="${CXXFLAGS} -ffp-contract=off"
 fi
 
 echo
