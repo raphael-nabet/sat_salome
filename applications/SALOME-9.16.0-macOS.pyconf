@@ -95,7 +95,6 @@ APPLICATION :
         gmp : 'native'
         mmg : {tag:'5.6.0', base: 'no', section: 'version_5_6_0_macOS' }
         mpfr : 'native'
-        #gdal : '3.7.1'
         gmsh : '4.14.1'
         graphviz : {tag:'2.49.3', base: 'no', section: 'version_2_49_3_macOS' }
         h5py : {tag: '3.9.0', base: 'no', section: 'version_3_9_0_no_pip'}
@@ -136,7 +135,6 @@ APPLICATION :
         numpydoc : '1.6.0'
         omniORB : {tag:'4.2.5', base: 'no', section: 'version_4_2_5_macOS' }
         omniORBpy : '4.2.5'
-        #ONNX: '1.22.0'
         openblas: '0.3.29'
         opencv : {tag:'3.2.0', base: 'no', section: 'version_3_2_0_macOS' }
         openmpi : '5.0.10'
