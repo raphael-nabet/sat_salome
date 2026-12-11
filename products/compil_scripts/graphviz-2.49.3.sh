@@ -25,6 +25,20 @@ if [ "$DIST_NAME" = "macOS" ]; then
     CMAKE_OPTIONS+=" -DCMAKE_PREFIX_PATH=${CAIRO_ROOT_DIR}"
     CMAKE_OPTIONS+=" -DCairo_INCLUDE_DIRS=${CAIRO_ROOT_DIR}/include/cairo"
     CMAKE_OPTIONS+=" -DCairo_LIBRARIES=${CAIRO_ROOT_DIR}/lib"
+
+    # libltdl (plugin loading). Not found, CMake silently builds a dot without
+    # any plugin: 'dot -c' does nothing and no output format is available
+    # ('Format: "svg" not recognized. No formats found.'). It is exposed as a
+    # static library by the Homebrew environment of sat (brew_env, formula
+    # libtool).
+    if [ ! -f "$SAT_BREW_ENV/include/ltdl.h" ] || [ ! -f "$SAT_BREW_ENV/lib/libltdl.a" ]; then
+        echo "ERROR: libltdl not found in the Homebrew environment SAT_BREW_ENV=$SAT_BREW_ENV"
+        echo "       (brew install libtool, then sat config <application> --brew_env)"
+        exit 1
+    fi
+    CMAKE_OPTIONS+=" -Denable_ltdl=ON"
+    CMAKE_OPTIONS+=" -DLTDL_INCLUDE_DIR=${SAT_BREW_ENV}/include"
+    CMAKE_OPTIONS+=" -DLTDL_LIBRARY=${SAT_BREW_ENV}/lib/libltdl.a"
 fi
 
 
@@ -56,12 +70,26 @@ then
 fi
 
 export PATH=$PRODUCT_INSTALL/bin:$PATH
+if [ "$DIST_NAME" = "macOS" ]; then
+    # register the plugins in this installation (see GVBINDIR in graphviz.py)
+    export GVBINDIR=$PRODUCT_INSTALL/lib/graphviz
+fi
 cd $PRODUCT_INSTALL/bin
 dot -c
 if [ $? -ne 0 ]
 then
     echo "ERROR on configure dot -c"
     exit 4
+fi
+
+if [ "$DIST_NAME" = "macOS" ]; then
+    # 'dot -c' does not fail when it registers nothing: check an output format
+    if ! echo 'digraph{a->b}' | dot -Tsvg > /dev/null
+    then
+        echo "ERROR: dot has no svg output, no plugin registered in $GVBINDIR"
+        exit 5
+    fi
+    echo "dot -c: $(grep -c '^libgvplugin' $GVBINDIR/config6a) plugin(s) registered in $GVBINDIR"
 fi
 
 

@@ -63,7 +63,7 @@ version_V10_0_0_MPI :
 
 version_V9_16_0_macOS :
 {
-    patches : ["FIELDS.macos.arm64.patch"]
+    patches : ["med-pr2-v9_16_0-macos.patch"]
 }
 
 version_V9_16_0_MPI :

@@ -227,7 +227,7 @@ version_V10_0_0_MPI :
 
 version_V9_16_0_macOS :
 {
-    patches : ["PARAVIS.macos.arm64.patch", "PARAVIS-macOS-cmake-doc.patch"]
+    patches : ["paravis-pr1-v9_16_0-macos.patch", "paravis-medreader-pr8-v9_16_0-macos.patch"]
     cmake_options : '-DSALOME_PARAVIS_USE_GEOM_SOURCE=ON -DSALOME_PARAVIS_USE_SMESH_SOURCE=ON -DBUILD_TESTING=ON -DCMAKE_INSTALL_LIBDIR=lib -DFREETYPE_LIBRARY=${FREETYPE_ROOT_DIR}/lib/libfreetype.dylib -DFREETYPE_INCLUDE_DIRS=${FREETYPE_ROOT_DIR}/include -DCMAKE_SHARED_LINKER_FLAGS="-L${FREEIMAGE_ROOT_DIR}/lib" -DCMAKE_MODULE_LINKER_FLAGS="-L${FREEIMAGE_ROOT_DIR}/lib" -DCMAKE_EXE_LINKER_FLAGS="-L${FREEIMAGE_ROOT_DIR}/lib" -DDOXYGEN_DOT_EXECUTABLE="${GRAPHVIZ_ROOT_DIR}/bin/dot"'
     git_info:
     {

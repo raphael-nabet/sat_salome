@@ -75,7 +75,7 @@ default_FD44 :
 
 version_V9_16_0_macOS :
 {
-    patches : [ "ADAO_INTERFACE.macos.arm64.patch" ]
+    patches : [ "adao_interface-pr1-v9_16_0-macos.patch" ]
 }
 
 version_V9_16_0_FD44 :

@@ -1,0 +1,170 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0b0e58f7..aebf2236 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -34,6 +34,15 @@ ENDIF(WIN32)
+ # ===========================
+ SET(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/CMakeCommon" ${CMAKE_MODULE_PATH})
+ 
++IF(APPLE)
++  # macOS: let dylibs and plugin bundles resolve symbols at load time, as ELF
++  # shared objects do on Linux
++  SET(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -undefined dynamic_lookup")
++  SET(CMAKE_MODULE_LINKER_FLAGS "${CMAKE_MODULE_LINKER_FLAGS} -undefined dynamic_lookup")
++  FIND_PACKAGE(OpenGL REQUIRED) # OPENGL_LIBRARIES, linked by SketcherPrs and XGUI
++ENDIF()
++
++
+ # Detect SALOME mode; append path to SALOME macros
+ # ================================================
+ SET(HAVE_SALOME NO)
+@@ -122,7 +131,7 @@ IF(DEFINED ENV{LIBXML2_ROOT_DIR})
+         FILE(TO_CMAKE_PATH $ENV{LIBXML2_ROOT_DIR}/lib/libxml2.lib LIBXML2_LIBRARIES)
+         FILE(TO_CMAKE_PATH $ENV{LIBXML2_ROOT_DIR}/include LIBXML2_INCLUDE_DIR)
+     ELSEIF(NOT "$ENV{LIBXML2_ROOT_DIR}" STREQUAL "/usr")
+-        FILE(TO_CMAKE_PATH $ENV{LIBXML2_ROOT_DIR}/lib/libxml2.so LIBXML2_LIBRARIES)
++        FILE(TO_CMAKE_PATH $ENV{LIBXML2_ROOT_DIR}/lib/libxml2${CMAKE_SHARED_LIBRARY_SUFFIX} LIBXML2_LIBRARIES)
+         FILE(TO_CMAKE_PATH $ENV{LIBXML2_ROOT_DIR}/include/libxml2 LIBXML2_INCLUDE_DIR)
+     ENDIF()
+ ENDIF()
+diff --git a/src/Config/Config_Common.cpp b/src/Config/Config_Common.cpp
+index 9d14fb8a..9a0452f2 100644
+--- a/src/Config/Config_Common.cpp
++++ b/src/Config/Config_Common.cpp
+@@ -220,15 +220,26 @@ std::string library(const std::string& theLibName)
+   if(theLibName.empty())
+     return std::string();
+   std::string aLibName = theLibName;
+-#ifndef WIN32
+-  static std::string aLibExt( ".so" );
++#if defined(WIN32)
++  static std::string aLibExt(".dll");
++#elif defined(__APPLE__)
++  static std::string aLibExt( ".dylib" );
+   if (aLibName.size() < 3 || aLibName.substr(0, 3) !="lib") {
+     aLibName = "lib" + aLibName;
+   }
+ #else
+-  static std::string aLibExt(".dll");
++  static std::string aLibExt( ".so" );
++  if (aLibName.size() < 3 || aLibName.substr(0, 3) !="lib") {
++    aLibName = "lib" + aLibName;
++  }
+ #endif
++#if defined(__APPLE__)
++  // ".dylib" is longer than 4 characters
++  std::string anExt = aLibName.size() >= aLibExt.size() ?
++    aLibName.substr(aLibName.size() - aLibExt.size()) : std::string();
++#else
+   std::string anExt = aLibName.substr(aLibName.size() - 4);
++#endif
+   if (anExt != aLibExt)
+     aLibName += aLibExt;
+ 
+diff --git a/src/Config/Config_Common.h b/src/Config/Config_Common.h
+index 73a71970..b31d0ff4 100644
+--- a/src/Config/Config_Common.h
++++ b/src/Config/Config_Common.h
+@@ -106,10 +106,10 @@ CONFIG_EXPORT bool getParametersInfo(xmlNodePtr theNode, std::string& outPropert
+ /*!
+  \brief Convert the given parameter to the platform-specific library name.
+ 
+- The function appends platform-specific prefix (lib) and suffix (.dll/.so)
++ The function appends platform-specific prefix (lib) and suffix (.dll/.so/.dylib)
+  to the library file name.
+- For example, if \a str = "mylib", "libmylib.so" is returned for Linux and
+- mylib.dll for Windows.
++ For example, if \a str = "mylib", "libmylib.so" is returned for Linux,
++ mylib.dll for Windows and libmylib.dylib for MacOS.
+ 
+  \param str short library name
+  \return full library name
+diff --git a/src/Config/Config_ModuleReader.cpp b/src/Config/Config_ModuleReader.cpp
+index 31df075d..a8d82646 100644
+--- a/src/Config/Config_ModuleReader.cpp
++++ b/src/Config/Config_ModuleReader.cpp
+@@ -398,6 +398,18 @@ void Config_ModuleReader::loadLibrary(const std::string& theLibName)
+   HINSTANCE aModLib = ::LoadLibraryA(aFileName.c_str());
+   #else
+   void* aModLib = dlopen( aFileName.c_str(), RTLD_LAZY | RTLD_GLOBAL );
++    #if defined(__APPLE__)
++    // plugins are CMake MODULE libraries, named .so on macOS: try it when the
++    // .dylib cannot be loaded, and keep the error of both attempts
++    std::string aDylibError;
++    if (!aModLib)
++    {
++        const char* anError = dlerror();
++        aDylibError = anError ? anError : "";
++        std::string aDylibName = aFileName.substr(0, aFileName.size() - 6) + ".so";
++        aModLib = dlopen( aDylibName.c_str(), RTLD_LAZY | RTLD_GLOBAL );
++    }
++    #endif
+   #endif
+   if(!aModLib && theLibName != "DFBrowser") { // don't show error for internal debugging tool
+ // LCOV_EXCL_START
+@@ -413,6 +425,9 @@ void Config_ModuleReader::loadLibrary(const std::string& theLibName)
+                                    MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+                                    (LPSTR)&messageBuffer, 0, NULL);
+     anErrorMsg += ": " +  std::string(messageBuffer, size);
++    #elif defined(__APPLE__)
++    const char* aSoError = dlerror();
++    anErrorMsg += ": " + aDylibError + "\n" + std::string(aSoError ? aSoError : "");
+     #else
+     anErrorMsg += ": " + std::string(dlerror());
+     #endif
+diff --git a/src/SketcherPrs/CMakeLists.txt b/src/SketcherPrs/CMakeLists.txt
+index ba8a7a86..e8ea8dce 100644
+--- a/src/SketcherPrs/CMakeLists.txt
++++ b/src/SketcherPrs/CMakeLists.txt
+@@ -87,6 +87,8 @@ SET(PROJECT_LIBRARIES
+ 
+ IF(WIN32)
+     SET(PROJECT_LIBRARIES ${PROJECT_LIBRARIES} opengl32)
++ELSEIF(APPLE)
++    SET(PROJECT_LIBRARIES ${PROJECT_LIBRARIES} ${OPENGL_LIBRARIES})
+ ELSE()
+     SET(PROJECT_LIBRARIES ${PROJECT_LIBRARIES} GL)
+ ENDIF()
+diff --git a/src/XGUI/CMakeLists.txt b/src/XGUI/CMakeLists.txt
+index 68388dea..cbebb421 100644
+--- a/src/XGUI/CMakeLists.txt
++++ b/src/XGUI/CMakeLists.txt
+@@ -171,6 +171,8 @@ ENDIF(NOT ${HAVE_SALOME})
+ 
+ IF(WIN32)
+     SET(PROJECT_LIBRARIES ${PROJECT_LIBRARIES} opengl32)
++ELSEIF(APPLE)
++    SET(PROJECT_LIBRARIES ${PROJECT_LIBRARIES} ${OPENGL_LIBRARIES})
+ ELSE()
+     SET(PROJECT_LIBRARIES ${PROJECT_LIBRARIES} GL)
+ ENDIF()
+diff --git a/src/XGUI/XGUI_Workshop.cpp b/src/XGUI/XGUI_Workshop.cpp
+index 92647041..f4155770 100644
+--- a/src/XGUI/XGUI_Workshop.cpp
++++ b/src/XGUI/XGUI_Workshop.cpp
+@@ -1505,9 +1505,25 @@ ModuleBase_IModule* XGUI_Workshop::loadModule(const QString& theModule)
+   }
+ #else
+   void* modLib = dlopen( libName.toLatin1(), RTLD_LAZY | RTLD_GLOBAL );
++  #ifdef __APPLE__
++  // plugins are CMake MODULE libraries, named .so on macOS: try it when the
++  // .dylib cannot be loaded, and keep the error of both attempts
++  if ( !modLib ) {
++    QString aDylibError = QString( "Can not load library %1. %2" ).arg( libName ).arg( dlerror() );
++    QString aSoName = libName;
++    aSoName.chop(6);
++    aSoName += ".so";
++    modLib = dlopen( aSoName.toLatin1(), RTLD_LAZY | RTLD_GLOBAL );
++    if ( !modLib )
++      err = aDylibError + "\n" +
++            QString( "Can not load library %1. %2" ).arg( aSoName ).arg( dlerror() );
++  }
++  if ( modLib ) {
++  #else
+   if ( !modLib ) {
+     err = QString( "Can not load library %1. %2" ).arg( libName ).arg( dlerror() );
+   } else {
++  #endif
+     crtInst = (CREATE_FUNC)dlsym( modLib, CREATE_MODULE );
+     if ( !crtInst ) {
+       err = QString( "Failed to find function %1. %2" ).arg( CREATE_MODULE ).arg( dlerror() );

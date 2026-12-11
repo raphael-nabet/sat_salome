@@ -536,7 +536,7 @@ version_V9_16_0_MPI_macOS :
               "openmpi"
               ]
     opt_depend : ["ParMetis", "metis", "BasicIterativeStatistics", "lapack", "openblas"]
-    patches: ['MEDCOUPLING-macOS-V9_16_0.p001.patch', 'MEDCOUPLING.macos.arm64.patch']
+    patches: ['medcoupling-pr21-v9_16_0-macos.patch']
 }
 
 version_V9_16_0_MPI_DB11 :

@@ -201,7 +201,7 @@ version_V9_16_0 :
 
 version_V9_16_0_macOS :
 {
-    patches : ['KERNEL-macOS-V9_16_0.p001.patch', 'KERNEL.macos.arm64.patch']
+    patches : ['kernel-pr10-v9_16_0-macos.patch']
 }
 
 version_V9_16_0_UB26_04 :
