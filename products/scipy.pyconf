@@ -36,6 +36,18 @@ default_win :
     build_depend : ["cmake"]
 }
 
+version_1_15_3_macOS:
+{
+    depend : ['Python', 'setuptools', 'wheel', 'Cython', 'numpy', 'openblas', 'meson_python', 'pythran']
+    build_depend : ["cmake", "pybind11"]
+    compil_script : "scipy-1.15.3.sh"
+    properties :
+    {
+      incremental : "yes"
+      pip : "no"
+    }
+}
+
 version_1_11_4:
 {
     depend : ['Python', 'setuptools', 'wheel', 'Cython', 'numpy', 'openblas', 'meson_python', 'pythran']

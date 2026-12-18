@@ -36,6 +36,12 @@ default_macOS:
     depend: ["openssl"]
 }
 
+version_3_12_16 :
+{
+ compil_script : "Python-3.12.sh"
+ patches : []
+}
+
 version_2_6_6 :
 {
     patches : ["Python_zlib_detection.patch", "Python_SSL.patch"]
