@@ -26,7 +26,6 @@ default :
     }
 }
 
-
 default_win :
 {
     compil_script :  'pip_install_whl' + $VARS.scriptExtension
@@ -36,6 +35,12 @@ default_win :
     }
     depend : [ 'Python', 'setuptools', 'Cython']
     opt_depend : ['lapack', 'openblas']
+}
+
+default_macOS :
+{
+    depend : [ 'Python', 'setuptools', 'Cython']
+    opt_depend : ['lapack']
 }
 
 version_1_22_2:
