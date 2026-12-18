@@ -8,8 +8,8 @@ default :
     {
         rpm : []
         rpm_dev : []
-        apt : ['libshiboken2', 'libshiboken2-py3', 'libpyside2-py3']
-        apt_dev : ['libpyside2-dev', 'libshiboken2-dev']
+        apt : ['python3-pyside6.qtcore', 'python3-pyside6.qtgui', 'python3-pyside6.qtwidgets']
+        apt_dev : ['pyside6-tools', 'shiboken6', 'libpyside6-dev', 'libshiboken6-dev']
     }
     environ :
     {
@@ -36,6 +36,12 @@ default_win:
       incremental : "yes"
       single_install_dir : "no"
     }
+}
+
+version_6_11_2 :
+{
+    compil_script: "pyside-6.11.sh"
+    archive_info : {archive_name : "pyside-setup-6.11.2.tar.gz"}
 }
 
 version_v5_15_17 :
