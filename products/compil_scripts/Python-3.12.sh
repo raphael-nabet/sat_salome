@@ -4,6 +4,8 @@ echo "##########################################################################
 echo "$PRODUCT_NAME $VERSION"
 echo "##########################################################################"
 
+rm -rf $BUILD_DIR; mkdir $BUILD_DIR; cd $BUILD_DIR
+
 # If Docker rootless, ensure that user can read them
 if [ -f /.dockerenv ]; then
     find $SOURCE_DIR -type f -exec chmod u+rwx {} \;
@@ -24,9 +26,22 @@ PYTHON_VERSION="${PYTHON_VERSION_SPLIT[0]}.${PYTHON_VERSION_SPLIT[1]}"
 # --enable-optimizations:  recommandé et utilisé par Nijni -> mais trop long!
 CONFIGURE_ARGUMENTS="--enable-shared --with-threads --with-ensurepip=install --with-ssl --enable-loadable-sqlite-extensions --with-pymalloc --disable-test-modules"
 
+opts=()
+if [ "$DIST_NAME" = "macOS" ]; then
+    if [ -z "$OPENSSL_DIR" ]; then
+        echo "ERROR : OPENSSL_DIR is not set, pip needs the ssl module"
+        exit 1
+    fi
+    CONFIGURE_ARGUMENTS="--enable-shared --with-ensurepip=upgrade --with-pymalloc --disable-test-modules"
+    CONFIGURE_ARGUMENTS+=" --with-openssl=$OPENSSL_DIR"
+    eval "opts=($SAT_CONFIGURE_OPTIONS)"
+    export ac_cv_func_pipe2=no
+    export CC=clang
+fi
+
 echo
 echo   "*** configure --prefix=$PRODUCT_INSTALL $CONFIGURE_ARGUMENTS"
-if ! $SOURCE_DIR/configure --prefix=$PRODUCT_INSTALL $CONFIGURE_ARGUMENTS; then
+if ! $SOURCE_DIR/configure --prefix=$PRODUCT_INSTALL $CONFIGURE_ARGUMENTS "${opts[@]}"; then
     echo "ERROR on configure"
     exit 1
 fi
@@ -45,8 +60,15 @@ if ! make install; then
     exit 3
 fi
 
+if [ "$DIST_NAME" = "macOS" ] && ! ${PRODUCT_INSTALL}/bin/python3 -I -c "import ssl, hashlib, zlib"; then
+    echo "ERROR : Python is built without a working ssl module"
+    exit 4
+fi
+
 cd ${PRODUCT_INSTALL}/lib/python${PYTHON_VERSION}/config-${PYTHON_VERSION}*
-if [ ! -e libpython${PYTHON_VERSION}.so ]; then
+if [ "$DIST_NAME" = "macOS" ]; then
+    [ -e libpython${PYTHON_VERSION}.dylib ] || ln -sf ../../libpython${PYTHON_VERSION}.dylib .
+elif [ ! -e libpython${PYTHON_VERSION}.so ]; then
     echo
     echo "*** create missing link"
     if ! ln -sf ../../libpython${PYTHON_VERSION}.so .; then
