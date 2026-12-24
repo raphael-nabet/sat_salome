@@ -27,6 +27,16 @@ default :
     }
 }
 
+version_0_15_0:
+{
+       depend : ["Python", "setuptools","PyFMI", "numpy", "scipy", "matplotlib", "packaging", "formulaic"]
+        properties:
+        {
+            incremental : "yes"
+            pip : "yes"
+        }
+}
+
 version_0_14_1_no_pip:
 {
    compil_script : "statsmodels-0.14.1" + $VARS.scriptExtension

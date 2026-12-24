@@ -104,7 +104,7 @@ case $LINUX_DISTRIBUTION in
         PYQT5_SIP_VERSION=12.17.0
         ;;
     *)
-        PYQT5_SIP_VERSION=12.8.1
+        PYQT5_SIP_VERSION=12.17.0
         ;;
 esac
 

@@ -30,6 +30,11 @@ default :
     patches: []
  }
 
+version_v2_4_2 :
+{
+    compil_script  : "C3PO-v2.4.sh"
+}
+
 version_v2_3 :
 {
     compil_script  : "C3PO-v2.3.sh"

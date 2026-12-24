@@ -56,6 +56,15 @@ version_3_10_1 :
    }
 }
 
+version_3_10_1_macOS :
+{
+    properties:
+    {
+      pip : "yes"
+      incremental : "yes"
+    }
+}
+
 version_3_3_4 :
 {
     opt_depend : ['kiwisolver', 'packaging', 'Pillow', 'pyside', 'PyQt']

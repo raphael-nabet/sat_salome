@@ -40,6 +40,12 @@ default :
     }
 }
 
+version_v6_0_1_macOS:
+{
+    build_source :  "script"
+    compil_script : "cgal-v6.0.1" + $VARS.scriptExtension
+}
+
 version_v5_6_1:
 {
     build_source :  "script"

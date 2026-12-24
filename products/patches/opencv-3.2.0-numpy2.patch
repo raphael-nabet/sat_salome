@@ -1,0 +1,50 @@
+diff --color=auto -Naur opencv_old/cmake/OpenCVDetectPython.cmake opencv_new/cmake/OpenCVDetectPython.cmake
+--- opencv_old/cmake/OpenCVDetectPython.cmake	2026-12-24 14:36:08
++++ opencv_new/cmake/OpenCVDetectPython.cmake	2026-12-24 14:36:48
+@@ -131,7 +131,7 @@
+ 
+     if(NOT ANDROID AND NOT IOS)
+       if(CMAKE_HOST_UNIX)
+-        execute_process(COMMAND ${_executable} -c "from distutils.sysconfig import *; print(get_python_lib())"
++        execute_process(COMMAND ${_executable} -c "import sysconfig; print(sysconfig.get_path('purelib'))"
+                         RESULT_VARIABLE _cvpy_process
+                         OUTPUT_VARIABLE _std_packages_path
+                         OUTPUT_STRIP_TRAILING_WHITESPACE)
+--- opencv_old/cmake/OpenCVDetectPython.cmake    2026-12-24 13:35:00
++++ opencv_new/cmake/OpenCVDetectPython.cmake    2026-12-24 13:35:46
+@@ -174,7 +174,7 @@
+           message(STATUS "  PYTHON3_NUMPY_INCLUDE_DIRS")
+         else()
+           # Attempt to discover the NumPy include directory. If this succeeds, then build python API with NumPy
+-          execute_process(COMMAND "${_executable}" -c "import os; os.environ['DISTUTILS_USE_SDK']='1'; import numpy.distutils; print(os.pathsep.join(numpy.distutils.misc_util.get_numpy_include_dirs()))"
++          execute_process(COMMAND "${_executable}" -c "import numpy; print(numpy.get_include())"
+                           RESULT_VARIABLE _numpy_process
+                           OUTPUT_VARIABLE _numpy_include_dirs
+                           OUTPUT_STRIP_TRAILING_WHITESPACE)
+diff --color=auto -Naur opencv_old/modules/python/common.cmake opencv_new/modules/python/common.cmake
+--- opencv_old/modules/python/common.cmake	2026-12-24 14:36:08
++++ opencv_new/modules/python/common.cmake	2026-12-24 14:36:49
+@@ -77,7 +77,7 @@
+ if(DEFINED ${PYTHON}_CVPY_SUFFIX)
+   set(CVPY_SUFFIX "${${PYTHON}_CVPY_SUFFIX}")
+ else()
+-  execute_process(COMMAND ${${PYTHON}_EXECUTABLE} -c "import distutils.sysconfig; print(distutils.sysconfig.get_config_var('SO'))"
++  execute_process(COMMAND ${${PYTHON}_EXECUTABLE} -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))"
+                   RESULT_VARIABLE PYTHON_CVPY_PROCESS
+                   OUTPUT_VARIABLE CVPY_SUFFIX
+                   OUTPUT_STRIP_TRAILING_WHITESPACE)
+diff --color=auto -Naur opencv_old/modules/python/src2/pycompat.hpp opencv_new/modules/python/src2/pycompat.hpp
+--- opencv_old/modules/python/src2/pycompat.hpp	2026-12-24 14:36:08
++++ opencv_new/modules/python/src2/pycompat.hpp	2026-12-24 14:36:49
+@@ -57,7 +57,11 @@
+ #define PyString_Check PyUnicode_Check
+ #define PyString_FromString PyUnicode_FromString
+ #define PyString_FromStringAndSize PyUnicode_FromStringAndSize
++#if (PY_VERSION_HEX < 0x030C0000)
+ #define PyString_Size PyUnicode_GET_SIZE
++#else
++#define PyString_Size PyUnicode_GET_LENGTH
++#endif
+ 
+ // PyUnicode_AsUTF8 isn't available until Python 3.3
+ #if (PY_VERSION_HEX < 0x03030000)

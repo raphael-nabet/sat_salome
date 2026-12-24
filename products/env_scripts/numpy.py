@@ -19,5 +19,7 @@ def set_env(env, prereq_dir, version):
     env.prepend('PATH', os.path.join(prereq_dir, 'Scripts'))
     env.prepend('PYTHONPATH', os.path.join(prereq_dir, 'Scripts'))
     env.prepend('PYTHONPATH', os.path.join(prereq_dir, 'lib', pyver, 'site-packages'))
+  if platform.system() == "Darwin" and int(version.split('.')[0]) >= 2:
+    env.set('NUMPY_INCLUDE_DIR2',os.path.join(prereq_dir, 'lib', pyver, 'site-packages','numpy','_core','include'))
 def set_nativ_env(env):
     pass
