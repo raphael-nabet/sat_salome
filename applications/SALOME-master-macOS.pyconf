@@ -187,6 +187,7 @@ APPLICATION :
         rich : '13.7.1'
         rkCommon : '1.11.0'
         root: {tag: '6.40.02',   base: 'no', section: 'version_6_40_02_macOS'}
+        salome_agent_gui : 'master'
         salome_system : 'native'
         scipy : {tag: '1.15.3',   base: 'no', section: 'version_1_15_3_macOS'}
         scikit_learn : '1.6.1'
